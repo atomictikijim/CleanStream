@@ -1,82 +1,73 @@
 # CleanStream
 
-CleanStream sends a clean camera feed from an iPhone to OBS Studio for pool match livestreams.
+CleanStream sends a clean, video-only camera feed from an iPhone to OBS Studio for pool match livestreams. OBS receives the camera picture only: no microphone audio, phone controls, notifications, or status bar.
 
-> **Status: the unsigned IPA workflow builds successfully. Device testing is not done yet.** Bluetooth is not used.
+> **Status:** The unsigned IPA workflow builds successfully. Testing on a physical iPhone is not done yet.
 
-## Recommended setup for pool matches
+CleanStream sends H.264 video as MPEG-TS over SRT on your local network. OBS receives it with its built-in Media Source. You do not need a desktop app or an OBS plugin.
 
-1. **USB camera source — best for match day.** Use [LensLink](https://github.com/MyNamesEMurray/LensLink) or [Moblin + Mobcam](https://github.com/eerimoq/mobcam). It is more reliable than Wi-Fi, has steady latency, and charges the phone. This needs no CleanStream build.
-2. **CleanStream over a dedicated 5 GHz Wi-Fi network.** The iPhone sends 1080p SRT video into OBS Media Source. No desktop app or OBS plugin is needed.
-3. **CleanStream over an iPhone Ethernet adapter.** Same app and OBS setup, with a wired network link. It needs extra hardware and a cable run.
+For match day, a USB camera app such as [LensLink](https://github.com/MyNamesEMurray/LensLink) or [Moblin + Mobcam](https://github.com/eerimoq/mobcam) is the most reliable choice. It also charges the phone. CleanStream is the Wi-Fi or wired Ethernet option. See [Transport options](docs/transport-options.md).
 
-Compare the options in [docs/transport-options.md](docs/transport-options.md).
+## What you need
 
-## What CleanStream does
+- iPhone on iOS 17 or newer.
+- Windows or Mac computer with [Sideloadly](https://sideloadly.io/) to install the app. On Windows, also install iTunes and iCloud from Apple's website, not from the Microsoft Store.
+- Computer with OBS Studio 25 or newer.
+- Dedicated 5 GHz Wi-Fi network, or an iPhone Ethernet adapter.
+- Charger for the iPhone.
 
-```text
-iPhone camera
-  -> HaishinKit capture + H.264 encoder (video only)
-  -> SRT caller (MPEG-TS over UDP)
-  -> Local Wi-Fi or wired network
-  -> OBS Studio Media Source, SRT listener
-```
+## Install on iPhone
 
-- **Clean feed:** OBS receives camera frames only. No microphone audio, watermark, app controls, or phone status bar.
-- **Profiles:**
-  - **Match 1080p (default):** 1920×1080, 30 fps, 6 Mbps, H.264 High, keyframe every 2 seconds.
-  - **Practice 720p:** 1280×720, 30 fps, 2.5 Mbps.
-  - **Low data 360p:** 640×360, 30 fps, 800 kbps.
-- **SRT settings:** The app turns `srt://<host>:<port>` into `srt://<host>:<port>?mode=caller&latency=300&conntimeo=2000`. HaishinKit passes these values to libsrt in milliseconds, so the app uses a 300 ms latency and a 2-second connect timeout. OBS uses microseconds, so its URL uses `latency=300000`.
-- **Screen and background:** The app keeps the screen awake while a stream is active. It stops and returns to Ready when the app goes to the background, for example when you open another app, go to the Home screen, or lock the phone. iOS permission alerts do not stop startup.
-- **Security:** This is for a trusted local network. It has no SRT passphrase or encryption. Do not expose UDP port 9000 to the internet.
+1. On GitHub, open the **Actions** tab, select **Build unsigned IPA**, and select **Run workflow**. Wait for the run to finish. The workflow also runs when files in `ios/` change.
+2. Open the newest successful run and download the `CleanStream-unsigned-ipa` artifact from **Artifacts**. Unzip it to get `CleanStream-unsigned.ipa`. An IPA is an iPhone app installer file. Artifacts expire after 14 days, so run the workflow again if the artifact is gone.
+3. On the Windows or Mac computer, install Sideloadly. Connect the iPhone by USB, unlock it, and trust the computer when asked.
+4. Drag `CleanStream-unsigned.ipa` into Sideloadly. Enter your Apple ID and select **Start**. Enter your password or two-factor code when asked.
+5. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**. If the setting is not shown, try to open CleanStream once, then check again. Restart the phone and confirm when asked.
+6. Trust the developer in **Settings > General > VPN & Device Management**. Then open CleanStream and allow camera and local network access when asked.
 
-Bluetooth was dropped because about 1 Mbps is too low for a clear 1080p pool feed. Bluetooth research is in [docs/research/open-source-projects.md](docs/research/open-source-projects.md).
+A free Apple ID signs the app for 7 days. Reinstall it before match day, or set up Sideloadly automatic refresh and keep the computer able to reach the phone. A paid Apple Developer account signs the app for up to 1 year.
 
-## Repository layout
+## Run CleanStream with OBS
 
-```text
-.
-├── .github/
-│   └── workflows/
-│       └── ios-unsigned-ipa.yml
-├── README.md
-├── docs/
-│   ├── obs-setup.md
-│   ├── transport-options.md
-│   └── research/
-│       └── open-source-projects.md
-└── ios/
-    ├── project.yml
-    └── CleanStream/
-        ├── App/
-        │   ├── CleanStreamApp.swift
-        │   └── ContentView.swift
-        ├── Streaming/
-        │   ├── SRTEndpoint.swift
-        │   ├── StreamController.swift
-        │   └── StreamProfile.swift
-        └── Support/
-            └── Info.plist
-```
+Set up OBS first. For the full network guide, see [Network and OBS setup](docs/obs-setup.md).
 
-## Build and install without a Mac
+1. Connect the iPhone and the OBS computer to the same 5 GHz Wi-Fi network, or connect both to the same router or switch. Do not use guest Wi-Fi.
+2. Find the computer's local IPv4 address, for example `192.168.1.50`. On Windows, run `ipconfig` and read **IPv4 Address**. On macOS, open **System Settings > Network > Details > TCP/IP**.
+3. In OBS, add a **Media Source**. Uncheck **Local File**, set **Input Format** to `mpegts`, and set **Input** to this URL with your computer's IP:
 
-The [Build unsigned IPA](.github/workflows/ios-unsigned-ipa.yml) workflow compiles the app on a GitHub-hosted Mac (`macos-26`) with code signing off. You can start it from Windows or Linux. Sideloadly, the install tool, runs only on Windows and Mac. If you only have Linux, you need a Windows virtual machine with USB access to finish the install.
+   ```text
+   srt://<COMPUTER_IP>:9000?mode=listener&latency=300000&timeout=5000000
+   ```
 
-1. Push the repository to GitHub. Open **Actions > Build unsigned IPA > Run workflow** and wait for the run to finish. The workflow also runs when files in `ios/` change.
-2. Download the `CleanStream-unsigned-ipa` artifact and unzip it. This gives `CleanStream-unsigned.ipa`.
-3. On a Windows or Mac computer, install [Sideloadly](https://sideloadly.io/). On Windows, also install iTunes and iCloud from Apple's website, not from the Microsoft Store. Connect the iPhone by USB, unlock it, and trust the computer.
-4. Drag `CleanStream-unsigned.ipa` into Sideloadly, enter your Apple ID, and select **Start**. Enter your password or two-factor code when asked.
-5. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode** if asked. Restart the iPhone and confirm when asked. Then trust the developer in **Settings > General > VPN & Device Management**. Open CleanStream and allow camera and local network access.
+   Turn **off** **Restart playback when source becomes active** and **Close file when inactive**. Leave **Loop** off. Select **OK** and keep the source visible.
+4. Allow OBS through the firewall for **UDP port 9000** on private networks.
+5. Connect the iPhone to its charger. Open CleanStream, enter the short address below with your computer's IP, select **Match 1080p**, and tap **Start clean stream**.
 
-A free Apple ID signs the app for 7 days. Reinstall it before match day, or set up Sideloadly automatic refresh and keep the computer able to reach the phone. A paid Apple Developer account signs it for up to 1 year. GitHub Actions is free for public repositories. A private repository uses the account's included monthly build time.
+   ```text
+   srt://<COMPUTER_IP>:9000
+   ```
 
-## Run the scaffold on macOS
+6. Allow camera and local network access when iOS asks. OBS should show the camera picture within a few seconds. The app shows **Live to OBS**, the video format, send rate, and round-trip time.
 
-Requirements: macOS with Xcode 26 or newer, XcodeGen 2.40 or newer, a physical iPhone on iOS 17 or newer, OBS Studio 25 or newer, and a local network.
+Keep CleanStream in the foreground and keep the phone unlocked. The app keeps the screen awake while it streams. If the app goes to the background, for example when you go to the Home screen, open another app, or lock the phone, the stream stops and the app returns to **Ready**. iOS permission alerts do not stop startup. CleanStream does not reconnect by itself after a network drop or an OBS restart. Tap **Start clean stream** again.
 
-1. Install XcodeGen if needed: `brew install xcodegen`
+## Profiles
+
+| Profile | Picture | Frame rate | Bit rate | H.264 level | Best for |
+|---|---|---|---|---|---|
+| **Match 1080p** (default) | 1920×1080 | 30 fps | 6 Mbps | High 4.0 | Dedicated Wi-Fi or wired network |
+| **Practice 720p** | 1280×720 | 30 fps | 2.5 Mbps | High 4.0 | Weaker Wi-Fi or a quick test |
+| **Low data 360p** | 640×360 | 30 fps | 800 kbps | Baseline 3.1 | A poor network |
+
+The app adds `mode=caller&latency=300&conntimeo=2000` to the short address you type. The app uses milliseconds for these values. The OBS URL above uses microseconds for a 300 ms latency.
+
+## Build from source
+
+The app is a SwiftUI iOS project. [XcodeGen](https://github.com/yonaskolb/XcodeGen) generates the Xcode project, and HaishinKit 2.3.3 handles camera capture, encoding, and SRT output. The [Build unsigned IPA](.github/workflows/ios-unsigned-ipa.yml) workflow builds the app on `macos-26` and uploads the unsigned IPA.
+
+To build and run from Xcode on a Mac:
+
+1. Install Xcode 26 or newer and XcodeGen 2.40 or newer (`brew install xcodegen`).
 2. Generate and open the project:
 
    ```sh
@@ -85,17 +76,16 @@ Requirements: macOS with Xcode 26 or newer, XcodeGen 2.40 or newer, a physical i
    open CleanStream.xcodeproj
    ```
 
-3. In Xcode, select the **CleanStream** target, set your signing team, and change the placeholder bundle identifier `com.example.cleanstream` to one you own. HaishinKit is pinned to version 2.3.3.
-4. Set up the Wi-Fi network and the OBS SRT listener as described in [docs/obs-setup.md](docs/obs-setup.md).
-5. Run on a physical iPhone. The Simulator has no camera. Enter the computer's local IP address, choose a profile, and tap **Start clean stream**. Allow camera and local network access when asked.
+3. Select the **CleanStream** target, set your signing team, and change the placeholder bundle identifier `com.example.cleanstream` to one you own.
+4. Connect a physical iPhone and run the app. The Simulator has no camera.
 
-## Status
+## Limits and security
 
-In place: XcodeGen spec, SwiftUI screen, SRT streaming controller, three profiles, OBS runbook, transport comparison, research notes, and the unsigned IPA workflow. The workflow builds the app and uploads an unsigned IPA.
+- CleanStream sends video only. It does not capture microphone audio.
+- It has no automatic reconnect, camera controls, or SRT encryption.
+- Use it on a trusted local network only. Do not expose UDP port 9000 to the internet.
 
-Not done yet: iPhone device test, automatic reconnect, native USB transport, camera controls, audio, automatic discovery, SRT encryption, and automated tests.
-
-## Documentation
+## More documentation
 
 - [Network and OBS setup for pool matches](docs/obs-setup.md)
 - [Transport options for pool matches](docs/transport-options.md)
