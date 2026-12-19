@@ -88,7 +88,7 @@ struct ContentView: View {
                     .tint(controller.canEdit ? .accentColor : .red)
                     .disabled(controller.phase == .stopping)
 
-                    Text("OBS receives video only: no microphone audio, watermarks, or on-screen controls. The stream stops when the app goes to the background.")
+                    Text("OBS receives video only: no microphone audio, watermarks, or on-screen controls. CleanStream reconnects automatically after a network drop or OBS restart. The stream stops when the app goes to the background.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -114,6 +114,8 @@ struct ContentView: View {
             return "Waiting for OBS at \(host)…"
         case .live:
             return "Live to OBS"
+        case .reconnecting(let attempt):
+            return attempt == 1 ? "Reconnecting to OBS…" : "Reconnecting to OBS… (attempt \(attempt))"
         case .stopping:
             return "Stopping…"
         }
@@ -123,7 +125,7 @@ struct ContentView: View {
         switch controller.phase {
         case .idle:
             return .gray
-        case .preparing, .connecting:
+        case .preparing, .connecting, .reconnecting:
             return .yellow
         case .live:
             return .green
@@ -138,7 +140,7 @@ struct ContentView: View {
             return "Start clean stream"
         case .preparing, .connecting:
             return "Cancel"
-        case .live:
+        case .live, .reconnecting:
             return "Stop stream"
         case .stopping:
             return "Stopping…"
@@ -149,7 +151,7 @@ struct ContentView: View {
         switch controller.phase {
         case .idle:
             controller.start()
-        case .preparing, .connecting, .live:
+        case .preparing, .connecting, .live, .reconnecting:
             Task { await controller.stop() }
         case .stopping:
             break
