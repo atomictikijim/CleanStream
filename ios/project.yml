@@ -1,0 +1,48 @@
+name: CleanStream
+
+options:
+  minimumXcodeGenVersion: "2.40.0"
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "17.0"
+
+packages:
+  HaishinKit:
+    url: https://github.com/HaishinKit/HaishinKit.swift
+    exactVersion: "2.3.3"
+
+targets:
+  CleanStream:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: CleanStream
+        excludes:
+          - Support/Info.plist
+    dependencies:
+      - package: HaishinKit
+        product: HaishinKit
+      - package: HaishinKit
+        product: SRTHaishinKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.cleanstream
+        PRODUCT_NAME: CleanStream
+        INFOPLIST_FILE: CleanStream/Support/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "6.0"
+
+schemes:
+  CleanStream:
+    build:
+      targets:
+        CleanStream: all
+    run:
+      config: Debug
+    archive:
+      config: Release
