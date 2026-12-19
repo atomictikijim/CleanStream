@@ -13,6 +13,7 @@ final class StreamController: ObservableObject {
         case preparing(String)
         case connecting(String)
         case live
+        case reconnecting(Int)
         case stopping
     }
 
@@ -27,13 +28,13 @@ final class StreamController: ObservableObject {
 
     private let mixer = MediaMixer()
     private var sessionTask: Task<Void, Never>?
+    private let connectionCheckInterval = Duration.milliseconds(500)
 
     private enum StreamError: LocalizedError {
         case invalidEndpoint
         case cameraPermissionDenied
         case cameraUnavailable
         case connectionFailed
-        case disconnected
 
         var errorDescription: String? {
             switch self {
@@ -45,8 +46,6 @@ final class StreamController: ObservableObject {
                 return "No rear camera is available."
             case .connectionFailed:
                 return "OBS did not accept the connection. Check the OBS address, the listener, and the firewall for UDP 9000."
-            case .disconnected:
-                return "The OBS connection closed. Check OBS and the network, then start the stream again."
             }
         }
     }
@@ -82,8 +81,8 @@ final class StreamController: ObservableObject {
         await task.value
     }
 
-    /// Owns the whole session: setup, live monitoring, and cleanup. Only one
-    /// task can run at a time because a new session cannot start until idle.
+    /// Owns the whole session: setup, live monitoring, reconnects, and cleanup.
+    /// Only one task can run at a time because a new session cannot start until idle.
     private func runSession(url: URL, profile: StreamProfile) async {
         var connection: SRTConnection?
         var stream: SRTStream?
@@ -101,59 +100,63 @@ final class StreamController: ObservableObject {
                 throw StreamError.cameraUnavailable
             }
 
-            let srtConnection = SRTConnection()
-            let srtStream = SRTStream(connection: srtConnection)
-            connection = srtConnection
-            stream = srtStream
-
             phase = .preparing("Configuring encoder…")
             try await mixer.attachVideo(camera)
             try await mixer.setFrameRate(profile.frameRate)
             await mixer.setVideoOrientation(.landscapeRight)
-
-            var video = await srtStream.videoSettings
-            video.videoSize = CGSize(width: profile.width, height: profile.height)
-            video.bitRate = profile.bitRate
-            video.expectedFrameRate = profile.frameRate
-            video.profileLevel = profile.profileLevel
-            video.allowFrameReordering = false
-            video.maxKeyFrameIntervalDuration = profile.keyFrameIntervalSeconds
-            video.isLowLatencyRateControlEnabled = true
-            try await srtStream.setVideoSettings(video)
-
-            // Video only: no microphone is attached and no audio is expected.
-            await srtStream.setExpectedMedias([.video])
-            await mixer.addOutput(srtStream)
             await mixer.startRunning()
             try Task.checkCancellation()
 
             phase = .connecting(url.host ?? "OBS")
             do {
-                try await srtConnection.connect(url)
+                let initial = try await connectFresh(url: url, profile: profile)
+                connection = initial.connection
+                stream = initial.stream
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
                 throw StreamError.connectionFailed
             }
-            try Task.checkCancellation()
-            guard await srtConnection.connected else { throw StreamError.connectionFailed }
-
-            await srtStream.publish()
-            try Task.checkCancellation()
 
             phase = .live
-            streamSummary = "\(profile.width)×\(profile.height) · \(Int(profile.frameRate)) fps · \(profile.bitRate / 1000) kbps · H.264"
+            streamSummary = summary(for: profile)
+            networkStats = ""
 
             while !Task.isCancelled {
-                try await Task.sleep(for: .seconds(1))
-                guard await srtConnection.connected else { throw StreamError.disconnected }
-                if let performance = await srtConnection.performanceData {
-                    networkStats = String(
-                        format: "TX %.2f Mbps · RTT %.0f ms",
-                        performance.mbpsSendRate,
-                        performance.msRTT
-                    )
+                guard let activeConnection = connection, let activeStream = stream else {
+                    throw StreamError.connectionFailed
                 }
+                try await monitorConnection(connection: activeConnection, stream: activeStream)
+                try Task.checkCancellation()
+
+                phase = .reconnecting(1)
+                networkStats = ""
+                await closeCurrent(stream: activeStream, connection: activeConnection)
+                stream = nil
+                connection = nil
+
+                var attempt = 1
+                while !Task.isCancelled {
+                    phase = .reconnecting(attempt)
+                    if attempt > 1 {
+                        try await Task.sleep(for: reconnectDelay(afterAttempt: attempt - 1))
+                    }
+
+                    do {
+                        let reconnected = try await connectFresh(url: url, profile: profile)
+                        connection = reconnected.connection
+                        stream = reconnected.stream
+                        errorMessage = nil
+                        networkStats = ""
+                        phase = .live
+                        break
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch {
+                        attempt += 1
+                    }
+                }
+                try Task.checkCancellation()
             }
         } catch is CancellationError {
             // The user stopped the stream, or the app went to the background.
@@ -165,13 +168,9 @@ final class StreamController: ObservableObject {
 
         phase = .stopping
 
-        if let stream {
-            await mixer.removeOutput(stream)
-            await stream.close()
-        }
+        await closeCurrent(stream: stream, connection: connection)
         await mixer.stopRunning()
         try? await mixer.attachVideo(nil)
-        await connection?.close()
 
         streamSummary = ""
         networkStats = ""
@@ -179,5 +178,92 @@ final class StreamController: ObservableObject {
         sessionTask = nil
         phase = .idle
         UIApplication.shared.isIdleTimerDisabled = false
+    }
+
+    /// Connects a new SRT connection and stream, then attaches the stream to the
+    /// running mixer. The mixer and camera stay active during reconnect attempts.
+    private func connectFresh(
+        url: URL,
+        profile: StreamProfile
+    ) async throws -> (connection: SRTConnection, stream: SRTStream) {
+        let connection = SRTConnection()
+        let stream = SRTStream(connection: connection)
+
+        do {
+            var video = await stream.videoSettings
+            video.videoSize = CGSize(width: profile.width, height: profile.height)
+            video.bitRate = profile.bitRate
+            video.expectedFrameRate = profile.frameRate
+            video.profileLevel = profile.profileLevel
+            video.allowFrameReordering = false
+            video.maxKeyFrameIntervalDuration = profile.keyFrameIntervalSeconds
+            video.isLowLatencyRateControlEnabled = true
+            try await stream.setVideoSettings(video)
+
+            // Video only: no microphone is attached and no audio is expected.
+            await stream.setExpectedMedias([.video])
+
+            try await connection.connect(url)
+            try Task.checkCancellation()
+            guard await connection.connected else { throw StreamError.connectionFailed }
+
+            await mixer.addOutput(stream)
+            await stream.publish()
+            try Task.checkCancellation()
+
+            let readyState = await stream.readyState
+            guard readyState == .publishing else { throw StreamError.connectionFailed }
+            return (connection, stream)
+        } catch {
+            await mixer.removeOutput(stream)
+            await stream.close()
+            await connection.close()
+            throw error
+        }
+    }
+
+    /// Watches the active connection until it drops or the task is cancelled.
+    private func monitorConnection(connection: SRTConnection, stream: SRTStream) async throws {
+        while !Task.isCancelled {
+            try await Task.sleep(for: connectionCheckInterval)
+
+            let isConnected = await connection.connected
+            let readyState = await stream.readyState
+            guard isConnected, readyState == .publishing else { return }
+
+            if let performance = await connection.performanceData {
+                networkStats = String(
+                    format: "TX %.2f Mbps · RTT %.0f ms",
+                    performance.mbpsSendRate,
+                    performance.msRTT
+                )
+            }
+        }
+        throw CancellationError()
+    }
+
+    private func closeCurrent(stream: SRTStream?, connection: SRTConnection?) async {
+        if let stream {
+            await mixer.removeOutput(stream)
+            await stream.close()
+        }
+        await connection?.close()
+    }
+
+    private func reconnectDelay(afterAttempt attempt: Int) -> Duration {
+        switch attempt {
+        case 1:
+            return .seconds(1)
+        case 2:
+            return .seconds(2)
+        case 3:
+            return .seconds(3)
+        default:
+            return .seconds(5)
+        }
+    }
+
+    private func summary(for profile: StreamProfile) -> String {
+        "\(profile.width)×\(profile.height) · \(Int(profile.frameRate)) fps · \(profile.bitRate / 1000) kbps · H.264"
     }
 }
