@@ -2,7 +2,7 @@
 
 CleanStream sends a clean camera feed from an iPhone to OBS Studio for pool match livestreams.
 
-> **Status: scaffold, not yet built or tested on a device.** Bluetooth is not used.
+> **Status: the unsigned IPA workflow builds successfully. Device testing is not done yet.** Bluetooth is not used.
 
 ## Recommended setup for pool matches
 
@@ -91,9 +91,9 @@ Requirements: macOS with Xcode 26 or newer, XcodeGen 2.40 or newer, a physical i
 
 ## Status
 
-In place: XcodeGen spec, SwiftUI screen, SRT streaming controller, three profiles, OBS runbook, transport comparison, research notes, and the unsigned IPA workflow.
+In place: XcodeGen spec, SwiftUI screen, SRT streaming controller, three profiles, OBS runbook, transport comparison, research notes, and the unsigned IPA workflow. The workflow builds the app and uploads an unsigned IPA.
 
-Not built yet: iOS build and device test, automatic reconnect, native USB transport, camera controls, audio, automatic discovery, SRT encryption, and automated tests.
+Not done yet: iPhone device test, automatic reconnect, native USB transport, camera controls, audio, automatic discovery, SRT encryption, and automated tests.
 
 ## Documentation
 
