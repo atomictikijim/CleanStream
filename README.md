@@ -76,10 +76,11 @@ If GitHub cancels the job before it starts because no macOS runner is free, the 
 To build and run from Xcode on a Mac:
 
 1. Install Xcode 26 or newer and XcodeGen 2.40 or newer (`brew install xcodegen`).
-2. Generate and open the project:
+2. Generate the app icon and the project:
 
    ```sh
    cd ios
+   python3 Scripts/make_icon.py
    xcodegen generate
    open CleanStream.xcodeproj
    ```

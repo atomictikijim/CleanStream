@@ -26,6 +26,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Generate app icon
+        run: |
+          set -euo pipefail
+          python3 ios/Scripts/make_icon.py
+          test -s ios/CleanStream/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
       - name: Install XcodeGen
         run: |
           set -euo pipefail

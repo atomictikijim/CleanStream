@@ -15,3 +15,6 @@ ios/CleanStream.xcodeproj/
 ios/.build/
 ios/SourcePackages/
 .swiftpm/
+
+# Generated app icon
+ios/CleanStream/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
