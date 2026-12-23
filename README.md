@@ -2,7 +2,7 @@
 
 CleanStream sends a clean, video-only camera feed from an iPhone to OBS Studio for pool match livestreams. OBS receives the camera picture only: no microphone audio, phone controls, notifications, or status bar.
 
-> **Status:** The unsigned IPA workflow builds successfully with automatic reconnect, a dim-screen mode, and OBS zoom controls. Automatic reconnect passed on a physical iPhone. Dim screen and OBS zoom controls are not tested on a physical iPhone yet.
+> **Status:** Automatic reconnect passed on a physical iPhone. The dim-screen mode and OBS zoom controls are on `main`, but their unsigned IPA build has not completed yet. GitHub Actions stopped the build because of an account billing or spending-limit problem. The last working IPA artifact is from the automatic-reconnect build. Dim screen and OBS zoom controls are not tested on a physical iPhone yet.
 
 CleanStream sends H.264 video as MPEG-TS over SRT on your local network. OBS receives it with its built-in Media Source. You do not need a desktop app or an OBS plugin.
 
