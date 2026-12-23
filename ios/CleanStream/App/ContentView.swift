@@ -1,8 +1,11 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var controller = StreamController()
+    @State private var isScreenDimmed = false
+    @State private var savedBrightness: CGFloat?
 
     var body: some View {
         ZStack {
@@ -47,6 +50,27 @@ struct ContentView: View {
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+
+                    if !controller.zoomControlURL.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("OBS ZOOM DOCK ADDRESS")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            HStack(spacing: 8) {
+                                Text(controller.zoomControlURL)
+                                    .font(.footnote.monospaced())
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .textSelection(.enabled)
+                                Button("Copy") {
+                                    UIPasteboard.general.string = controller.zoomControlURL
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                            }
+                        }
+                    }
                 }
                 .frame(maxWidth: 460, alignment: .leading)
 
@@ -78,17 +102,29 @@ struct ContentView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Button(action: primaryAction) {
-                        Text(primaryLabel)
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .tint(controller.canEdit ? .accentColor : .red)
-                    .disabled(controller.phase == .stopping)
+                    HStack(spacing: 10) {
+                        Button(action: primaryAction) {
+                            Text(primaryLabel)
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .tint(controller.canEdit ? .accentColor : .red)
+                        .disabled(controller.phase == .stopping)
 
-                    Text("OBS receives video only: no microphone audio, watermarks, or on-screen controls. CleanStream reconnects automatically after a network drop or OBS restart. The stream stops when the app goes to the background.")
+                        if controller.phase == .live {
+                            Button(action: dimScreen) {
+                                Text("Dim screen")
+                                    .font(.headline)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
+                        }
+                    }
+
+                    Text("OBS receives video only: no microphone audio, watermarks, or on-screen controls. CleanStream reconnects automatically after a network drop or OBS restart. Dim screen blanks the display but does not lock the phone; the stream stops when the app goes to the background or the phone locks.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -96,12 +132,51 @@ struct ContentView: View {
                 .frame(maxWidth: 320, alignment: .leading)
             }
             .padding(32)
+
+            if isScreenDimmed {
+                Color.black
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { wakeScreen() }
+                    .accessibilityLabel("Screen dimmed. Tap to wake.")
+                    .accessibilityAddTraits(.isButton)
+            }
         }
+        .persistentSystemOverlays(isScreenDimmed ? .hidden : .automatic)
         .onChange(of: scenePhase) { _, newPhase in
             // Permission alerts make the scene inactive, not background.
             guard newPhase == .background else { return }
+            wakeScreen()
             Task { await controller.stop() }
         }
+        .onChange(of: controller.phase) { _, phase in
+            if phase == .idle {
+                wakeScreen()
+            }
+        }
+    }
+
+    private var activeScreen: UIScreen? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first?.screen
+    }
+
+    private func dimScreen() {
+        guard let screen = activeScreen else { return }
+        if savedBrightness == nil {
+            savedBrightness = screen.brightness
+        }
+        screen.brightness = 0
+        isScreenDimmed = true
+    }
+
+    private func wakeScreen() {
+        if let savedBrightness, let screen = activeScreen {
+            screen.brightness = savedBrightness
+        }
+        savedBrightness = nil
+        isScreenDimmed = false
     }
 
     private var statusText: String {

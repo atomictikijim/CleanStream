@@ -23,12 +23,28 @@ final class StreamController: ObservableObject {
     @Published private(set) var streamSummary = ""
     @Published private(set) var networkStats = ""
     @Published private(set) var errorMessage: String?
+    @Published private(set) var zoomControlURL = ""
 
     var canEdit: Bool { phase == .idle }
 
     private let mixer = MediaMixer()
     private var sessionTask: Task<Void, Never>?
+    private var activeCamera: AVCaptureDevice?
+    private var zoomServer: ZoomControlServer?
+    private var zoomFactor: Double = 1.0
+    private var maxZoomFactor: Double = 1.0
+    private let zoomControlPort: UInt16 = 9001
     private let connectionCheckInterval = Duration.milliseconds(500)
+
+    private var zoomToken: String {
+        let key = "cleanStreamZoomToken"
+        if let saved = UserDefaults.standard.string(forKey: key), saved.count >= 8 {
+            return saved
+        }
+        let token = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12))
+        UserDefaults.standard.set(token, forKey: key)
+        return token
+    }
 
     private enum StreamError: LocalizedError {
         case invalidEndpoint
@@ -101,11 +117,13 @@ final class StreamController: ObservableObject {
             }
 
             phase = .preparing("Configuring encoder…")
+            configureZoom(for: camera)
             try await mixer.attachVideo(camera)
             try await mixer.setFrameRate(profile.frameRate)
             await mixer.setVideoOrientation(.landscapeRight)
             await mixer.startRunning()
             try Task.checkCancellation()
+            await startZoomControl()
 
             phase = .connecting(url.host ?? "OBS")
             do {
@@ -172,6 +190,14 @@ final class StreamController: ObservableObject {
         await mixer.stopRunning()
         try? await mixer.attachVideo(nil)
 
+        if let zoomServer {
+            await zoomServer.stop()
+        }
+        zoomServer = nil
+        activeCamera = nil
+        zoomControlURL = ""
+        zoomFactor = 1.0
+        maxZoomFactor = 1.0
         streamSummary = ""
         networkStats = ""
         errorMessage = failure?.localizedDescription
@@ -261,6 +287,68 @@ final class StreamController: ObservableObject {
         default:
             return .seconds(5)
         }
+    }
+
+    private func configureZoom(for camera: AVCaptureDevice) {
+        activeCamera = camera
+        maxZoomFactor = max(1.0, min(Double(camera.maxAvailableVideoZoomFactor), 5.0))
+        zoomFactor = 1.0
+        do {
+            try camera.lockForConfiguration()
+            camera.videoZoomFactor = 1.0
+            camera.unlockForConfiguration()
+        } catch {
+            // The stream still works at the camera's current zoom.
+        }
+    }
+
+    private func startZoomControl() async {
+        let server = ZoomControlServer(
+            port: zoomControlPort,
+            token: zoomToken,
+            stateProvider: { [weak self] in
+                guard let self else { return ZoomState(zoom: 1, minZoom: 1, maxZoom: 1) }
+                return await self.currentZoomState()
+            },
+            zoomSetter: { [weak self] factor in
+                guard let self else { return ZoomState(zoom: 1, minZoom: 1, maxZoom: 1) }
+                return await self.applyZoom(factor)
+            }
+        )
+
+        do {
+            try await server.start()
+            zoomServer = server
+            if let ip = LocalIPv4Address.preferred() {
+                zoomControlURL = "http://\(ip):\(zoomControlPort)/\(zoomToken)/"
+            } else {
+                zoomControlURL = ""
+            }
+        } catch {
+            zoomServer = nil
+            zoomControlURL = ""
+        }
+    }
+
+    private func currentZoomState() -> ZoomState {
+        ZoomState(zoom: zoomFactor, minZoom: 1, maxZoom: maxZoomFactor)
+    }
+
+    private func applyZoom(_ requested: Double) -> ZoomState {
+        guard let camera = activeCamera, requested.isFinite else {
+            return currentZoomState()
+        }
+
+        let clamped = min(max(requested, 1.0), maxZoomFactor)
+        do {
+            try camera.lockForConfiguration()
+            camera.videoZoomFactor = CGFloat(clamped)
+            camera.unlockForConfiguration()
+            zoomFactor = clamped
+        } catch {
+            // Keep the last zoom value that worked.
+        }
+        return currentZoomState()
     }
 
     private func summary(for profile: StreamProfile) -> String {
