@@ -5,6 +5,8 @@ struct ZoomState: Codable, Sendable {
     let zoom: Double
     let minZoom: Double
     let maxZoom: Double
+    var batteryLevel: Int? = nil
+    var batteryState: String? = nil
 }
 
 /// Serves a small control page and zoom API on the local network.
@@ -173,6 +175,8 @@ actor ZoomControlServer {
       button:disabled { opacity: 0.4; cursor: default; }
       input[type=range] { width: 100%; margin: 0; }
       #status { color: #aaa; font-variant-numeric: tabular-nums; }
+      #battery { color: #aaa; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+      #battery.low { color: #ff8a65; }
       #error { color: #ff8a65; min-height: 18px; margin-top: 4px; }
     </style>
     </head>
@@ -192,14 +196,16 @@ actor ZoomControlServer {
       <button class="preset" data-factor="3" type="button">3×</button>
     </div>
     <div id="status">Zoom 1×</div>
+    <div id="battery">Battery —</div>
     <div id="error"></div>
     <script>
     const slider = document.getElementById('slider');
     const status = document.getElementById('status');
+    const battery = document.getElementById('battery');
     const error = document.getElementById('error');
     const zoomIn = document.getElementById('in');
     const zoomOut = document.getElementById('out');
-    let state = { zoom: 1, minZoom: 1, maxZoom: 1 };
+    let state = { zoom: 1, minZoom: 1, maxZoom: 1, batteryLevel: null, batteryState: null };
 
     function formatZoom(value) {
       return value.toFixed(2).replace(/\.?0+$/, '');
@@ -211,6 +217,17 @@ actor ZoomControlServer {
       slider.max = state.maxZoom;
       slider.value = state.zoom;
       status.textContent = 'Zoom ' + formatZoom(state.zoom) + '× · max ' + formatZoom(state.maxZoom) + '×';
+      if (typeof state.batteryLevel === 'number') {
+        let text = 'Battery ' + state.batteryLevel + '%';
+        if (state.batteryState === 'charging') text += ' · charging';
+        else if (state.batteryState === 'full') text += ' · full';
+        battery.textContent = text;
+        const pluggedIn = state.batteryState === 'charging' || state.batteryState === 'full';
+        battery.classList.toggle('low', state.batteryLevel <= 20 && !pluggedIn);
+      } else {
+        battery.textContent = 'Battery —';
+        battery.classList.remove('low');
+      }
       zoomOut.disabled = state.zoom <= state.minZoom + 0.001;
       zoomIn.disabled = state.zoom >= state.maxZoom - 0.001;
       document.querySelectorAll('button[data-factor]').forEach((button) => {
@@ -226,6 +243,8 @@ actor ZoomControlServer {
         error.textContent = '';
       } catch (e) {
         error.textContent = 'Phone not reachable. Keep CleanStream live.';
+        battery.textContent = 'Battery —';
+        battery.classList.remove('low');
       }
     }
 

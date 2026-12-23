@@ -337,7 +337,30 @@ final class StreamController: ObservableObject {
     }
 
     private func currentZoomState() -> ZoomState {
-        ZoomState(zoom: zoomFactor, minZoom: 1, maxZoom: maxZoomFactor)
+        var state = ZoomState(zoom: zoomFactor, minZoom: 1, maxZoom: maxZoomFactor)
+        let battery = batteryStatus()
+        state.batteryLevel = battery.level
+        state.batteryState = battery.state
+        return state
+    }
+
+    private func batteryStatus() -> (level: Int?, state: String?) {
+        let device = UIDevice.current
+        if !device.isBatteryMonitoringEnabled {
+            device.isBatteryMonitoringEnabled = true
+        }
+        let rawLevel = device.batteryLevel
+        let level = rawLevel >= 0 ? Int((rawLevel * 100).rounded()) : nil
+        switch device.batteryState {
+        case .charging:
+            return (level, "charging")
+        case .full:
+            return (level, "full")
+        case .unplugged:
+            return (level, "unplugged")
+        default:
+            return (level, nil)
+        }
     }
 
     private func applyZoom(_ requested: Double) -> ZoomState {
