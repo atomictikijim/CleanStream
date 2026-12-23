@@ -117,10 +117,10 @@ final class StreamController: ObservableObject {
             }
 
             phase = .preparing("Configuring encoder…")
-            configureZoom(for: camera)
             try await mixer.attachVideo(camera)
             try await mixer.setFrameRate(profile.frameRate)
             await mixer.setVideoOrientation(.landscapeRight)
+            configureZoom()
             await mixer.startRunning()
             try Task.checkCancellation()
             await startZoomControl()
@@ -289,7 +289,13 @@ final class StreamController: ObservableObject {
         }
     }
 
-    private func configureZoom(for camera: AVCaptureDevice) {
+    private func configureZoom() {
+        guard let camera = AVCaptureDevice.default(
+            .builtInWideAngleCamera,
+            for: .video,
+            position: .back
+        ) else { return }
+
         activeCamera = CameraReference(camera)
         maxZoomFactor = max(1.0, min(Double(camera.maxAvailableVideoZoomFactor), 5.0))
         zoomFactor = 1.0
