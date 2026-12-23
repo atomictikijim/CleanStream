@@ -57,16 +57,21 @@ jobs:
           set -euo pipefail
           APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/CleanStream.app"
           test -d "$APP_PATH"
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist")
+          BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")
+          IPA_NAME="CleanStream-${VERSION}-${BUILD}-unsigned.ipa"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/CleanStream.app"
           cd "$RUNNER_TEMP/ipa"
-          zip -qry "$GITHUB_WORKSPACE/CleanStream-unsigned.ipa" Payload
-          test -s "$GITHUB_WORKSPACE/CleanStream-unsigned.ipa"
+          zip -qry "$GITHUB_WORKSPACE/$IPA_NAME" Payload
+          test -s "$GITHUB_WORKSPACE/$IPA_NAME"
+          echo "IPA_NAME=$IPA_NAME" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=${IPA_NAME%.ipa}-ipa" >> "$GITHUB_ENV"
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v7
         with:
-          name: CleanStream-unsigned-ipa
-          path: CleanStream-unsigned.ipa
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ env.IPA_NAME }}
           if-no-files-found: error
           retention-days: 14

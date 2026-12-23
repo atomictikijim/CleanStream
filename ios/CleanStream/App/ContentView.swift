@@ -22,6 +22,9 @@ struct ContentView: View {
                         Text("Clean camera feed for pool match livestreams")
                             .font(.headline)
                             .foregroundStyle(readableSecondary)
+                        Text(appVersion)
+                            .font(.caption)
+                            .foregroundStyle(readableSecondary)
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
@@ -161,6 +164,12 @@ struct ContentView: View {
                 wakeScreen()
             }
         }
+    }
+
+    private var appVersion: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        return "Version \(version) (\(build))"
     }
 
     private var activeScreen: UIScreen? {
