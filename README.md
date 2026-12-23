@@ -83,7 +83,7 @@ To build and run from Xcode on a Mac:
    ```
 
 3. Select the **CleanStream** target, set your signing team, and change the placeholder bundle identifier `com.example.cleanstream` to one you own.
-4. Connect a physical iPhone and run the app.
+4. Connect a physical iPhone and run the app. The Simulator has no camera.
 
 ## Limits and security
 
