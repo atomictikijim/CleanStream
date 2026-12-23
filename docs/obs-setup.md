@@ -80,7 +80,7 @@ http://<PHONE_IP>:9001/<TOKEN>/
 
 1. In OBS, open **View > Docks > Custom Browser Docks**.
 2. Enter a name, such as `CleanStream Zoom`. Paste the address from the app. Select **Apply**.
-3. Use the dock's **−**, **+**, **1×**, **2×**, and **3×** buttons or the slider. The zoom runs on the phone camera before encoding, up to **5×**. The stream keeps running while you zoom.
+3. Use the dock's **−**, **+**, **1×**, **2×**, and **3×** buttons or the slider. The zoom runs on the phone camera before encoding, up to **5×**. The stream keeps running while you zoom. The dock also shows the phone battery level and says **charging** or **full** when the phone is plugged in. A low battery level turns orange.
 4. If the phone gets a new IP address or you reinstall CleanStream, copy the new address from the app into the dock.
 
 The OBS Media Source receives video only and cannot send commands back to the phone. The zoom dock uses a separate web connection to the phone on **TCP port 9001**. It works only while CleanStream is live or reconnecting. The token is part of the address and stays the same for the app install. Keep the address inside your local network.
@@ -104,7 +104,7 @@ Run this test before match day.
 
 1. Start the stream and confirm OBS shows the picture.
 2. Tap **Dim screen** on the phone. The display should turn black and brightness should drop. Confirm the picture still moves in OBS. Tap the phone screen once. The app and brightness should return, and the stream should stay live.
-3. Copy the **OBS zoom dock address** from the app. In OBS, open **View > Docks > Custom Browser Docks**, add the address, and select **Apply**. The dock should show the current zoom.
+3. Copy the **OBS zoom dock address** from the app. In OBS, open **View > Docks > Custom Browser Docks**, add the address, and select **Apply**. The dock should show the current zoom and the phone battery level.
 4. Select **2×** and confirm the OBS picture zooms in. Select **1×** to reset it.
 5. Snap the phone screen off for 10 seconds. Confirm the stream keeps running and the app stays live. Do not lock the phone with the side button; locking ends the stream by design.
 6. Tap **Stop stream**. The dock should show `Phone not reachable.` Start the stream again. The dock should recover without changing its address.

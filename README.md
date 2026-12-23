@@ -55,7 +55,7 @@ If the network drops or OBS restarts, CleanStream shows **Reconnecting to OBS…
 
 To make the screen dark, tap **Dim screen** while the app is live. CleanStream sets screen brightness to minimum and shows a black screen. The stream keeps running. Tap anywhere on the screen to wake it and restore brightness. The phone stays unlocked: iOS stops camera video if the phone locks or another app comes to the front, so CleanStream cannot send video with the screen truly off.
 
-To control camera zoom from inside OBS, wait for the app to show an **OBS zoom dock address**, such as `http://192.168.1.23:9001/abc123def456/`. In OBS, open **View > Docks > Custom Browser Docks**, enter a name, paste the address, and select **Apply**. Use the buttons or slider in the dock to zoom the phone camera. Zoom runs on the phone before encoding, up to 5×. See [Control camera zoom from OBS](docs/obs-setup.md#control-camera-zoom-from-obs) for the full steps and the OBS-only fallback.
+To control camera zoom from inside OBS, wait for the app to show an **OBS zoom dock address**, such as `http://192.168.1.23:9001/abc123def456/`. In OBS, open **View > Docks > Custom Browser Docks**, enter a name, paste the address, and select **Apply**. Use the buttons or slider in the dock to zoom the phone camera. Zoom runs on the phone before encoding, up to 5×. The dock also shows the phone battery level. See [Control camera zoom from OBS](docs/obs-setup.md#control-camera-zoom-from-obs) for the full steps and the OBS-only fallback.
 
 ## Profiles
 
@@ -83,7 +83,7 @@ To build and run from Xcode on a Mac:
    ```
 
 3. Select the **CleanStream** target, set your signing team, and change the placeholder bundle identifier `com.example.cleanstream` to one you own.
-4. Connect a physical iPhone and run the app. The Simulator has no camera.
+4. Connect a physical iPhone and run the app.
 
 ## Limits and security
 
