@@ -66,7 +66,7 @@ If the network drops or OBS restarts, the app shows `Reconnecting to OBS…` and
 
 ## Test automatic reconnect
 
-Run this test before match day. Physical iPhone testing is still pending for CleanStream, so check the result on your own phone.
+Run this test before match day. On a physical iPhone, the Wi-Fi drop test passed: OBS playback paused while Wi-Fi was off, and the stream resumed by itself when Wi-Fi came back. Reconnect after an OBS restart is not tested on a physical iPhone yet, so check that step on your own phone.
 
 1. Start the stream and confirm OBS shows the picture.
 2. Turn off the iPhone's Wi-Fi for about 15 seconds, or move the phone out of range. The app should show `Reconnecting to OBS…`.
