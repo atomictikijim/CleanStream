@@ -1,6 +1,8 @@
 import SwiftUI
 import UIKit
 
+private let readableSecondary = Color(white: 0.82)
+
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var controller = StreamController()
@@ -16,17 +18,20 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("CleanStream")
                             .font(.system(size: 36, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
                         Text("Clean camera feed for pool match livestreams")
                             .font(.headline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(readableSecondary)
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("OBS LISTENER ADDRESS")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(readableSecondary)
                         TextField(SRTEndpoint.exampleURLString, text: $controller.endpoint)
                             .textFieldStyle(.roundedBorder)
+                            .foregroundStyle(.white)
+                            .tint(.white)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .keyboardType(.URL)
@@ -36,7 +41,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("PROFILE")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(readableSecondary)
                         Picker("Profile", selection: $controller.profile) {
                             ForEach(StreamProfile.allCases) { profile in
                                 Text(profile.title).tag(profile)
@@ -47,7 +52,7 @@ struct ContentView: View {
 
                         Text(controller.profile.detail)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(readableSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
@@ -55,11 +60,11 @@ struct ContentView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("OBS ZOOM DOCK ADDRESS")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(readableSecondary)
                             HStack(spacing: 8) {
                                 Text(controller.zoomControlURL)
                                     .font(.footnote.monospaced())
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(readableSecondary)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
                                     .textSelection(.enabled)
@@ -81,18 +86,19 @@ struct ContentView: View {
                             .frame(width: 10, height: 10)
                         Text(statusText)
                             .font(.headline)
+                            .foregroundStyle(.white)
                     }
 
                     if !controller.streamSummary.isEmpty {
                         Text(controller.streamSummary)
                             .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(readableSecondary)
                     }
 
                     if !controller.networkStats.isEmpty {
                         Text(controller.networkStats)
                             .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(readableSecondary)
                     }
 
                     if let errorMessage = controller.errorMessage {
@@ -126,7 +132,7 @@ struct ContentView: View {
 
                     Text("OBS receives video only: no microphone audio, watermarks, or on-screen controls. CleanStream reconnects automatically after a network drop or OBS restart. Dim screen blanks the display but does not lock the phone; the stream stops when the app goes to the background or the phone locks.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(readableSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: 320, alignment: .leading)
@@ -143,6 +149,7 @@ struct ContentView: View {
             }
         }
         .persistentSystemOverlays(isScreenDimmed ? .hidden : .automatic)
+        .preferredColorScheme(.dark)
         .onChange(of: scenePhase) { _, newPhase in
             // Permission alerts make the scene inactive, not background.
             guard newPhase == .background else { return }
