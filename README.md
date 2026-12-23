@@ -2,7 +2,7 @@
 
 CleanStream sends a clean, video-only camera feed from an iPhone to OBS Studio for pool match livestreams. OBS receives the camera picture only: no microphone audio, phone controls, notifications, or status bar.
 
-> **Status:** Automatic reconnect passed on a physical iPhone. Dim-screen mode, OBS zoom controls, readable text, versioned IPA names, and a phone battery level in the OBS zoom dock are on `main`. Build run `51432885171` succeeded on the free GitHub macOS runner and produced `CleanStream-0.2.0-2-unsigned.ipa` (version 0.2.0, build 2). Dim screen, OBS zoom controls, readable text, and the battery level in the dock are not tested on a physical iPhone yet.
+> **Status:** Automatic reconnect passed on a physical iPhone. Dim-screen mode, OBS zoom controls, readable text, versioned IPA names, an app icon, and a phone battery level in the OBS zoom dock are on `main`. Build run `51432885171` succeeded on the free GitHub macOS runner and produced `CleanStream-0.2.0-2-unsigned.ipa` (version 0.2.0, build 2). Dim screen, OBS zoom controls, readable text, and the battery level in the dock are not tested on a physical iPhone yet.
 
 CleanStream sends H.264 video as MPEG-TS over SRT on your local network. OBS receives it with its built-in Media Source. You do not need a desktop app or an OBS plugin.
 
@@ -71,7 +71,7 @@ The app adds `mode=caller&latency=300&conntimeo=2000` to the short address you t
 
 The app is a SwiftUI iOS project. [XcodeGen](https://github.com/yonaskolb/XcodeGen) generates the Xcode project, and HaishinKit 2.3.3 handles camera capture, encoding, and SRT output. The [Build unsigned IPA](.github/workflows/ios-unsigned-ipa.yml) workflow builds the app on `macos-26` and uploads the unsigned IPA.
 
-If GitHub cancels the job before it starts because no macOS runner is free, the [Retry unsigned IPA build](.github/workflows/ios-unsigned-ipa-retry.yml) workflow starts the job again by itself. It makes up to four attempts and uses a different free runner label each time: `macos-26`, `macos-15`, `macos-15-intel`, then `macos-26-intel`. It waits 2 minutes between attempts. It does not retry a build that ran and failed.
+If GitHub cancels the job before it starts because no macOS runner is free, the [Retry unsigned IPA build](.github/workflows/ios-unsigned-ipa-retry.yml) workflow starts the job again by itself. It makes up to four attempts and uses a different free runner label each time: `macos-26`, `macos-15-intel`, `macos-15`, then `macos-26-intel`. It waits 2 minutes between attempts. The workflow selects the newest Xcode 26 installed on the runner before it builds. It does not retry a build that ran and failed.
 
 To build and run from Xcode on a Mac:
 
