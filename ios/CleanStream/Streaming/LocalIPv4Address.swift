@@ -33,7 +33,10 @@ enum LocalIPv4Address {
             )
             guard result == 0 else { continue }
 
-            let ip = String(cString: host)
+            let ip = String(
+                decoding: host.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) },
+                as: UTF8.self
+            )
             let name = String(cString: interface.ifa_name)
             if name.hasPrefix("en") {
                 preferred = ip

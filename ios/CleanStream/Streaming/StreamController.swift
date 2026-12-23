@@ -29,7 +29,7 @@ final class StreamController: ObservableObject {
 
     private let mixer = MediaMixer()
     private var sessionTask: Task<Void, Never>?
-    private var activeCamera: AVCaptureDevice?
+    private var activeCamera: CameraReference?
     private var zoomServer: ZoomControlServer?
     private var zoomFactor: Double = 1.0
     private var maxZoomFactor: Double = 1.0
@@ -290,7 +290,7 @@ final class StreamController: ObservableObject {
     }
 
     private func configureZoom(for camera: AVCaptureDevice) {
-        activeCamera = camera
+        activeCamera = CameraReference(camera)
         maxZoomFactor = max(1.0, min(Double(camera.maxAvailableVideoZoomFactor), 5.0))
         zoomFactor = 1.0
         do {
@@ -335,7 +335,7 @@ final class StreamController: ObservableObject {
     }
 
     private func applyZoom(_ requested: Double) -> ZoomState {
-        guard let camera = activeCamera, requested.isFinite else {
+        guard let camera = activeCamera?.device, requested.isFinite else {
             return currentZoomState()
         }
 
@@ -353,5 +353,15 @@ final class StreamController: ObservableObject {
 
     private func summary(for profile: StreamProfile) -> String {
         "\(profile.width)×\(profile.height) · \(Int(profile.frameRate)) fps · \(profile.bitRate / 1000) kbps · H.264"
+    }
+}
+
+/// Keeps the camera available to the zoom API while HaishinKit uses it.
+/// AVCaptureDevice supports configuration from any thread.
+private final class CameraReference: @unchecked Sendable {
+    let device: AVCaptureDevice
+
+    init(_ device: AVCaptureDevice) {
+        self.device = device
     }
 }
