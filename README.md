@@ -2,7 +2,7 @@
 
 CleanStream sends a clean, video-only camera feed from an iPhone to OBS Studio for pool match livestreams. OBS receives the camera picture only: no microphone audio, phone controls, notifications, or status bar.
 
-> **Status:** The unsigned IPA workflow builds successfully with automatic reconnect. Tested on a physical iPhone: when the phone's Wi-Fi went off, OBS playback paused, and when Wi-Fi came back, the stream resumed by itself. The stream also reconnected by itself after OBS closed and restarted.
+> **Status:** The unsigned IPA workflow builds successfully with automatic reconnect, a dim-screen mode, and OBS zoom controls. Automatic reconnect passed on a physical iPhone. Dim screen and OBS zoom controls are not tested on a physical iPhone yet.
 
 CleanStream sends H.264 video as MPEG-TS over SRT on your local network. OBS receives it with its built-in Media Source. You do not need a desktop app or an OBS plugin.
 
@@ -53,6 +53,10 @@ Keep CleanStream in the foreground and keep the phone unlocked. The app keeps th
 
 If the network drops or OBS restarts, CleanStream shows **Reconnecting to OBS…** and retries by itself. It keeps retrying until it connects again or you tap **Stop stream**. The retry uses the same address, so stop the stream and update the field if the computer gets a new IP address. Automatic reconnect only works while CleanStream stays in the foreground. OBS must open its listener again for the retry to succeed.
 
+To make the screen dark, tap **Dim screen** while the app is live. CleanStream sets screen brightness to minimum and shows a black screen. The stream keeps running. Tap anywhere on the screen to wake it and restore brightness. The phone stays unlocked: iOS stops camera video if the phone locks or another app comes to the front, so CleanStream cannot send video with the screen truly off.
+
+To control camera zoom from inside OBS, wait for the app to show an **OBS zoom dock address**, such as `http://192.168.1.23:9001/abc123def456/`. In OBS, open **View > Docks > Custom Browser Docks**, enter a name, paste the address, and select **Apply**. Use the buttons or slider in the dock to zoom the phone camera. Zoom runs on the phone before encoding, up to 5×. See [Control camera zoom from OBS](docs/obs-setup.md#control-camera-zoom-from-obs) for the full steps and the OBS-only fallback.
+
 ## Profiles
 
 | Profile | Picture | Frame rate | Bit rate | H.264 level | Best for |
@@ -85,8 +89,9 @@ To build and run from Xcode on a Mac:
 
 - CleanStream sends video only. It does not capture microphone audio.
 - It retries a dropped connection while it stays in the foreground. It does not run in the background or find a new computer address.
-- It has no camera controls or SRT encryption.
-- Use it on a trusted local network only. Do not expose UDP port 9000 to the internet.
+- Dim screen blanks the display but does not lock the phone. iOS stops camera video when the phone locks or the app leaves the screen.
+- It has zoom control but no focus, exposure, or SRT encryption. The OBS zoom dock uses TCP port 9001 with a token in the address. The connection is not encrypted.
+- Use it on a trusted local network only. Do not expose UDP port 9000 or TCP port 9001 to the internet.
 
 ## More documentation
 
