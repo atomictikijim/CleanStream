@@ -1,0 +1,82 @@
+name: Retry unsigned IPA build
+
+on:
+  workflow_run:
+    workflows: ["Build unsigned IPA"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: retry-unsigned-ipa-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    name: Retry unacquired macOS job
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Re-run only when no runner was acquired
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+
+          for round in 1 2 3; do
+            run_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+            attempt=$(jq -r '.run_attempt' <<<"$run_json")
+            conclusion=$(jq -r '.conclusion' <<<"$run_json")
+            echo "Run $RUN_ID attempt $attempt has conclusion: $conclusion"
+
+            if [ "$conclusion" = "success" ]; then
+              echo "The build succeeded. No retry is needed."
+              exit 0
+            fi
+
+            jobs_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100")
+            unacquired=$(jq -r '[.jobs[] | select(.conclusion == "cancelled" and ((.steps // []) | length) == 0) | .id] | join(" ")' <<<"$jobs_json")
+            real_failures=$(jq -r '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "action_required")] | length' <<<"$jobs_json")
+            echo "Unacquired job ids: [$unacquired]. Real failures: $real_failures."
+
+            if [ "$real_failures" -gt 0 ]; then
+              echo "A job ran and failed. This is not a runner shortage, so do not retry."
+              exit 0
+            fi
+
+            if [ -z "$unacquired" ]; then
+              echo "No job was cancelled before it started. No retry."
+              exit 0
+            fi
+
+            if [ "$attempt" -ge 4 ]; then
+              echo "Reached the maximum of 4 attempts. Stop retrying."
+              exit 0
+            fi
+
+            echo "Wait 2 minutes before attempt $((attempt + 1))..."
+            sleep 120
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/rerun" >/dev/null
+            echo "Started attempt $((attempt + 1))."
+
+            finished=""
+            for poll in $(seq 1 120); do
+              sleep 30
+              read -r new_attempt new_status < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '"\(.run_attempt) \(.status)"')
+              if [ "$new_attempt" -gt "$attempt" ] && [ "$new_status" = "completed" ]; then
+                finished=1
+                break
+              fi
+            done
+
+            if [ -z "$finished" ]; then
+              echo "Attempt $((attempt + 1)) did not finish in 60 minutes. Stop waiting."
+              exit 0
+            fi
+          done
