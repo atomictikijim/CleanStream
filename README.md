@@ -2,7 +2,7 @@
 
 CleanStream sends a clean, video-only camera feed from an iPhone to OBS Studio for pool match livestreams. OBS receives the camera picture only: no microphone audio, phone controls, notifications, or status bar.
 
-> **Status:** Automatic reconnect passed on a physical iPhone. Dim-screen mode, OBS zoom controls, readable text, versioned IPA names, an app icon, and a phone battery level in the OBS zoom dock are on `main`. Build run `51449590303` succeeded on the free GitHub macOS runner and produced `CleanStream-0.2.0-2-unsigned.ipa` (version 0.2.0, build 2) with the app icon. Dim screen, OBS zoom controls, readable text, and the battery level in the dock are not tested on a physical iPhone yet.
+> **Status:** CleanStream 0.2.0 build 2 installed and ran on a physical iPhone. The user reports that everything works, including the phone battery level in the OBS zoom dock. Automatic reconnect passed on a physical iPhone. Versioned IPA names, an app icon, readable text, dim-screen mode, and OBS zoom controls are on `main`. Build run `51449590303` produced `CleanStream-0.2.0-2-unsigned.ipa` (version 0.2.0, build 2), also published as the `v0.2.0-beta.1` pre-release.
 
 CleanStream sends H.264 video as MPEG-TS over SRT on your local network. OBS receives it with its built-in Media Source. You do not need a desktop app or an OBS plugin.
 
@@ -19,7 +19,7 @@ For match day, a USB camera app such as [LensLink](https://github.com/MyNamesEMu
 ## Install on iPhone
 
 1. On GitHub, open the **Actions** tab, select **Build unsigned IPA**, and select **Run workflow**. Wait for the run to finish. The workflow also runs when files in `ios/` change. If GitHub cancels the job before it starts because no macOS runner is free, the workflow retries by itself and tries another macOS runner label.
-2. Open the newest successful run and download the versioned `CleanStream-<version>-<build>-unsigned-ipa` artifact from **Artifacts**, for example `CleanStream-0.2.0-2-unsigned-ipa`. Unzip it to get the matching `CleanStream-<version>-<build>-unsigned.ipa` file. The app screen shows the same version and build under its title. An IPA is an iPhone app installer file. Artifacts expire after 14 days, so run the workflow again if the artifact is gone.
+2. Open the newest successful run and download the versioned `CleanStream-<version>-<build>-unsigned-ipa` artifact from **Artifacts**, for example `CleanStream-0.2.0-2-unsigned-ipa`. Unzip it to get the matching `CleanStream-<version>-<build>-unsigned.ipa` file. The app screen shows the same version and build under its title. An IPA is an iPhone app installer file. Artifacts expire after 14 days, so run the workflow again if the artifact is gone. You can also download the latest pre-release IPA from the **Releases** page.
 3. On the Windows or Mac computer, install Sideloadly. Connect the iPhone by USB, unlock it, and trust the computer when asked.
 4. Drag the `CleanStream-<version>-<build>-unsigned.ipa` file into Sideloadly. Enter your Apple ID and select **Start**. Enter your password or two-factor code when asked.
 5. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**. If the setting is not shown, try to open CleanStream once, then check again. Restart the phone and confirm when asked.
