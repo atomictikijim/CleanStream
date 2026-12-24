@@ -1,34 +1,38 @@
 import Foundation
 import Network
 
-struct ZoomState: Codable, Sendable {
-    let zoom: Double
-    let minZoom: Double
-    let maxZoom: Double
-    var batteryLevel: Int? = nil
-    var batteryState: String? = nil
-}
-
-/// Serves a small control page and zoom API on the local network.
+/// Serves a small control page and camera API on the local network.
 /// OBS loads the page in a Custom Browser Dock. The token in the path
-/// blocks other devices on the network from changing the zoom by accident.
+/// blocks other devices on the network from changing the stream by accident.
 actor ZoomControlServer {
     private let port: UInt16
     private let token: String
-    private let stateProvider: @Sendable () async -> ZoomState
-    private let zoomSetter: @Sendable (Double) async -> ZoomState
+    private let stateProvider: @Sendable () async -> DockState
+    private let zoomSetter: @Sendable (Double) async -> DockState
+    private let focusSetter: @Sendable (String, Double?) async -> DockState
+    private let lensSetter: @Sendable (String) async -> DockState
+    private let profileSetter: @Sendable (String) async -> DockState
+    private let pauseSetter: @Sendable (Bool) async -> DockState
     private var listener: NWListener?
 
     init(
         port: UInt16,
         token: String,
-        stateProvider: @escaping @Sendable () async -> ZoomState,
-        zoomSetter: @escaping @Sendable (Double) async -> ZoomState
+        stateProvider: @escaping @Sendable () async -> DockState,
+        zoomSetter: @escaping @Sendable (Double) async -> DockState,
+        focusSetter: @escaping @Sendable (String, Double?) async -> DockState,
+        lensSetter: @escaping @Sendable (String) async -> DockState,
+        profileSetter: @escaping @Sendable (String) async -> DockState,
+        pauseSetter: @escaping @Sendable (Bool) async -> DockState
     ) {
         self.port = port
         self.token = token
         self.stateProvider = stateProvider
         self.zoomSetter = zoomSetter
+        self.focusSetter = focusSetter
+        self.lensSetter = lensSetter
+        self.profileSetter = profileSetter
+        self.pauseSetter = pauseSetter
     }
 
     func start() throws {
@@ -94,54 +98,95 @@ actor ZoomControlServer {
             respond(
                 status: "200 OK",
                 contentType: "text/html; charset=utf-8",
-                body: Data(Self.controlPage.utf8),
+                body: Data(ControlPage.html.utf8),
                 on: connection
             )
 
         case ("GET", "state"):
             let state = await stateProvider()
-            respond(
-                status: "200 OK",
-                contentType: "application/json",
-                body: jsonData(for: state),
-                on: connection
-            )
+            respondJSON(state, on: connection)
 
         case ("POST", "zoom"):
-            var components = URLComponents()
-            components.query = request.query
-            guard let raw = components.queryItems?.first(where: { $0.name == "factor" })?.value,
+            guard let raw = queryValue("factor", in: request.query),
                   let factor = Double(raw),
                   factor.isFinite
             else {
-                respond(
-                    status: "400 Bad Request",
-                    contentType: "text/plain; charset=utf-8",
-                    body: Data("Bad zoom value".utf8),
-                    on: connection
-                )
+                respondText(status: "400 Bad Request", body: "Bad zoom value", on: connection)
                 return
             }
-
             let state = await zoomSetter(factor)
-            respond(
-                status: "200 OK",
-                contentType: "application/json",
-                body: jsonData(for: state),
-                on: connection
-            )
+            respondJSON(state, on: connection)
+
+        case ("POST", "focus"):
+            let mode = queryValue("mode", in: request.query) ?? "auto"
+            if mode == "locked",
+               let raw = queryValue("position", in: request.query),
+               let position = Double(raw),
+               position.isFinite
+            {
+                let state = await focusSetter("locked", position)
+                respondJSON(state, on: connection)
+            } else {
+                let state = await focusSetter("auto", nil)
+                respondJSON(state, on: connection)
+            }
+
+        case ("POST", "lens"):
+            guard let name = queryValue("name", in: request.query), !name.isEmpty else {
+                respondText(status: "400 Bad Request", body: "Bad lens value", on: connection)
+                return
+            }
+            let state = await lensSetter(name)
+            respondJSON(state, on: connection)
+
+        case ("POST", "profile"):
+            guard let id = queryValue("id", in: request.query), !id.isEmpty else {
+                respondText(status: "400 Bad Request", body: "Bad profile value", on: connection)
+                return
+            }
+            let state = await profileSetter(id)
+            respondJSON(state, on: connection)
+
+        case ("POST", "pause"):
+            guard let raw = queryValue("paused", in: request.query),
+                  raw == "true" || raw == "false"
+            else {
+                respondText(status: "400 Bad Request", body: "Bad pause value", on: connection)
+                return
+            }
+            let state = await pauseSetter(raw == "true")
+            respondJSON(state, on: connection)
 
         default:
-            respond(
-                status: "404 Not Found",
-                contentType: "text/plain; charset=utf-8",
-                body: Data("Not found".utf8),
-                on: connection
-            )
+            respondText(status: "404 Not Found", body: "Not found", on: connection)
         }
     }
 
-    private func jsonData(for state: ZoomState) -> Data {
+    private func queryValue(_ name: String, in query: String) -> String? {
+        var components = URLComponents()
+        components.query = query
+        return components.queryItems?.first(where: { $0.name == name })?.value
+    }
+
+    private func respondText(status: String, body: String, on connection: NWConnection) {
+        respond(
+            status: status,
+            contentType: "text/plain; charset=utf-8",
+            body: Data(body.utf8),
+            on: connection
+        )
+    }
+
+    private func respondJSON(_ state: DockState, on connection: NWConnection) {
+        respond(
+            status: "200 OK",
+            contentType: "application/json",
+            body: jsonData(for: state),
+            on: connection
+        )
+    }
+
+    private func jsonData(for state: DockState) -> Data {
         (try? JSONEncoder().encode(state)) ?? Data("{}".utf8)
     }
 
@@ -158,124 +203,6 @@ actor ZoomControlServer {
             connection.cancel()
         })
     }
-
-    private static let controlPage = #"""
-    <!doctype html>
-    <html lang="en">
-    <head>
-    <meta charset="utf-8">
-    <title>CleanStream Zoom</title>
-    <style>
-      :root { color-scheme: dark; }
-      body { margin: 0; padding: 10px 12px; background: #161616; color: #eee; font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-      h1 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
-      .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-      button { flex: 1; min-height: 36px; border: 1px solid #444; border-radius: 8px; background: #262626; color: #eee; font: inherit; font-weight: 600; cursor: pointer; }
-      button:hover { background: #363636; }
-      button:disabled { opacity: 0.4; cursor: default; }
-      input[type=range] { width: 100%; margin: 0; }
-      #status { color: #aaa; font-variant-numeric: tabular-nums; }
-      #battery { color: #aaa; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
-      #battery.low { color: #ff8a65; }
-      #error { color: #ff8a65; min-height: 18px; margin-top: 4px; }
-    </style>
-    </head>
-    <body>
-    <h1>CleanStream camera zoom</h1>
-    <div class="row">
-      <button id="out" type="button" aria-label="Zoom out">−</button>
-      <button id="reset" type="button">1×</button>
-      <button id="in" type="button" aria-label="Zoom in">+</button>
-    </div>
-    <div class="row">
-      <input id="slider" type="range" min="1" max="5" step="0.25" value="1" aria-label="Zoom">
-    </div>
-    <div class="row">
-      <button class="preset" data-factor="1" type="button">1×</button>
-      <button class="preset" data-factor="2" type="button">2×</button>
-      <button class="preset" data-factor="3" type="button">3×</button>
-    </div>
-    <div id="status">Zoom 1×</div>
-    <div id="battery">Battery —</div>
-    <div id="error"></div>
-    <script>
-    const slider = document.getElementById('slider');
-    const status = document.getElementById('status');
-    const battery = document.getElementById('battery');
-    const error = document.getElementById('error');
-    const zoomIn = document.getElementById('in');
-    const zoomOut = document.getElementById('out');
-    let state = { zoom: 1, minZoom: 1, maxZoom: 1, batteryLevel: null, batteryState: null };
-
-    function formatZoom(value) {
-      return value.toFixed(2).replace(/\.?0+$/, '');
-    }
-
-    function show(next) {
-      state = next;
-      slider.min = state.minZoom;
-      slider.max = state.maxZoom;
-      slider.value = state.zoom;
-      status.textContent = 'Zoom ' + formatZoom(state.zoom) + '× · max ' + formatZoom(state.maxZoom) + '×';
-      if (typeof state.batteryLevel === 'number') {
-        let text = 'Battery ' + state.batteryLevel + '%';
-        if (state.batteryState === 'charging') text += ' · charging';
-        else if (state.batteryState === 'full') text += ' · full';
-        battery.textContent = text;
-        const pluggedIn = state.batteryState === 'charging' || state.batteryState === 'full';
-        battery.classList.toggle('low', state.batteryLevel <= 20 && !pluggedIn);
-      } else {
-        battery.textContent = 'Battery —';
-        battery.classList.remove('low');
-      }
-      zoomOut.disabled = state.zoom <= state.minZoom + 0.001;
-      zoomIn.disabled = state.zoom >= state.maxZoom - 0.001;
-      document.querySelectorAll('button[data-factor]').forEach((button) => {
-        button.disabled = Number(button.dataset.factor) > state.maxZoom + 0.001;
-      });
-    }
-
-    async function refresh() {
-      try {
-        const response = await fetch('state', { cache: 'no-store' });
-        if (!response.ok) throw new Error('state ' + response.status);
-        show(await response.json());
-        error.textContent = '';
-      } catch (e) {
-        error.textContent = 'Phone not reachable. Keep CleanStream live.';
-        battery.textContent = 'Battery —';
-        battery.classList.remove('low');
-      }
-    }
-
-    async function setZoom(factor) {
-      const target = Math.min(Math.max(factor, state.minZoom), state.maxZoom);
-      error.textContent = '';
-      try {
-        const response = await fetch('zoom?factor=' + encodeURIComponent(target.toFixed(3)), {
-          method: 'POST',
-          cache: 'no-store'
-        });
-        if (!response.ok) throw new Error('zoom ' + response.status);
-        show(await response.json());
-      } catch (e) {
-        error.textContent = 'Zoom command failed. Check that CleanStream is live on the same network.';
-      }
-    }
-
-    zoomOut.addEventListener('click', () => setZoom(state.zoom - 0.25));
-    zoomIn.addEventListener('click', () => setZoom(state.zoom + 0.25));
-    document.getElementById('reset').addEventListener('click', () => setZoom(1));
-    document.querySelectorAll('button[data-factor]').forEach((button) => {
-      button.addEventListener('click', () => setZoom(Number(button.dataset.factor)));
-    });
-    slider.addEventListener('change', () => setZoom(Number(slider.value)));
-    setInterval(refresh, 1000);
-    refresh();
-    </script>
-    </body>
-    </html>
-    """#
 }
 
 private struct HTTPRequest: Sendable {
