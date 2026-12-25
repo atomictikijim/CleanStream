@@ -16,7 +16,7 @@ extension StreamController {
             let granted = await AVCaptureDevice.requestAccess(for: .video)
             try Task.checkCancellation()
             guard granted else { throw StreamError.cameraPermissionDenied }
-            guard let camera = cameraDevice(for: activeLensName)
+            guard let attachCamera = cameraDevice(for: activeLensName)
                 ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
             else {
                 throw StreamError.cameraUnavailable
@@ -24,10 +24,13 @@ extension StreamController {
 
             updateThermalState()
             phase = .preparing("Configuring encoder…")
-            try await mixer.attachVideo(camera)
+            try await mixer.attachVideo(attachCamera)
             try await mixer.setFrameRate(effectiveFrameRate(for: profile))
             await mixer.setVideoOrientation(.landscapeRight)
-            configureCamera(camera)
+            if let camera = cameraDevice(for: activeLensName)
+                ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) {
+                configureCamera(camera)
+            }
             await mixer.startRunning()
             try Task.checkCancellation()
             await startZoomControl()
