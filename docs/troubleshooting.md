@@ -10,6 +10,14 @@ Use this page when something does not work on match day. For setup steps, see [N
 4. In OBS, keep the Media Source open with `mode=listener` and UDP port 9000 allowed on private networks.
 5. Tap **Check readiness** in CleanStream and fix every item marked with ✗.
 
+## CleanStream will not open after a few days
+
+- A free Apple ID signs the app for 7 days. When the signing ends, iOS will not open the app.
+- Install the IPA again with Sideloadly and the same Apple ID. Do not delete the app first. Sideloadly replaces the old copy.
+- Or turn on Sideloadly automatic refresh. The computer must be on and able to reach the phone over USB or Wi-Fi.
+- A paid Apple Developer account signs the app for up to 1 year. It costs 99 USD a year.
+- For all steps, see [Install and renew](install-and-renew.md).
+
 ## The app cannot find the OBS computer
 
 - Start the finder script on the OBS computer: `python3 tools/cleanstream-beacon.py`. On Windows, use `python tools\cleanstream-beacon.py`.
@@ -69,5 +77,6 @@ Use this page when something does not work on match day. For setup steps, see [N
 
 ## More help
 
+- [Install and renew](install-and-renew.md)
 - [Network and OBS setup](obs-setup.md)
 - [Transport options](transport-options.md)
