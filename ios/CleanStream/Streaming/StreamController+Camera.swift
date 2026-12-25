@@ -179,13 +179,20 @@ extension StreamController {
 
     func selectLens(_ name: String) async -> DockState {
         guard name != activeLensName, availableLensNames.contains(name) else { return dockState() }
-        guard let probe = cameraDevice(for: name) else { return dockState() }
+        let lensType: AVCaptureDevice.DeviceType = name == "ultraWide"
+            ? .builtInUltraWideCamera
+            : .builtInWideAngleCamera
+        guard let probe = AVCaptureDevice.default(lensType, for: .video, position: .back) else {
+            return dockState()
+        }
         if let current = activeCamera?.device, current === probe {
             return dockState()
         }
 
         do {
-            guard let attachDevice = cameraDevice(for: name) else { return dockState() }
+            guard let attachDevice = AVCaptureDevice.default(lensType, for: .video, position: .back) else {
+                return dockState()
+            }
             try await mixer.attachVideo(attachDevice)
             if let configured = cameraDevice(for: name) {
                 configureCamera(configured)
