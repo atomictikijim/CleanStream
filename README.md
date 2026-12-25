@@ -112,6 +112,7 @@ To build and run from Xcode on a Mac:
 
 - [Network and OBS setup for pool matches](docs/obs-setup.md)
 - [Troubleshooting](docs/troubleshooting.md)
+- [Test checklist for 0.3.0 build 3](docs/test-checklist.md)
 - [Setup walkthrough and video plan](docs/setup-walkthrough.md)
 - [Transport options for pool matches](docs/transport-options.md)
 - [Open-source research](docs/research/open-source-projects.md)
