@@ -16,7 +16,10 @@ extension StreamController {
             let granted = await AVCaptureDevice.requestAccess(for: .video)
             try Task.checkCancellation()
             guard granted else { throw StreamError.cameraPermissionDenied }
-            guard let attachCamera = cameraDevice(for: activeLensName)
+            let lensType: AVCaptureDevice.DeviceType = activeLensName == "ultraWide"
+                ? .builtInUltraWideCamera
+                : .builtInWideAngleCamera
+            guard let attachCamera = AVCaptureDevice.default(lensType, for: .video, position: .back)
                 ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
             else {
                 throw StreamError.cameraUnavailable
