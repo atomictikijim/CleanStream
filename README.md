@@ -2,7 +2,7 @@
 
 > **Status:** CleanStream 0.2.0 build 2 is the latest full release. It installed and ran on a physical iPhone. The user reports that everything works, including the phone battery level in the OBS zoom dock. Automatic reconnect passed on a physical iPhone. Versioned IPA names, an app icon, readable text, dim-screen mode, and OBS zoom controls are in that release. Build run `51449590303` produced `CleanStream-0.2.0-2-unsigned.ipa` (version 0.2.0, build 2), published in the `v0.2.0` full release. To install it, download `CleanStream-0.2.0-2-unsigned-ipa.zip` from the [Releases page](https://github.com/atomictikijim/CleanStream/releases/latest), then follow the install steps below.
 >
-> CleanStream 0.3.0 build 3 is on `main`. Build run `51702540298` produced the `CleanStream-0.3.0-3-unsigned-ipa` artifact (version 0.3.0, build 3). It is not a release yet. Version 0.3.0 adds automatic computer discovery, a readiness check, a phone heat guard, adaptive bit rate, optional SRT passphrase, focus and lens control, and live controls for profile and pause in the OBS dock. These 0.3.0 additions have not been tested on a physical iPhone yet. To try it, download the artifact from the [build run](https://github.com/atomictikijim/CleanStream/actions/runs/51702540298), or build it yourself as shown below.
+> CleanStream 0.3.0 build 3 is on `main`. Build run `51709808813` produced the `CleanStream-0.3.0-3-unsigned-ipa` artifact (version 0.3.0, build 3). It is not a release yet. Version 0.3.0 adds automatic computer discovery, a readiness check, a phone heat guard, adaptive bit rate, optional SRT passphrase, focus and lens control, and live controls for profile and pause in the OBS dock. These 0.3.0 additions have not been tested on a physical iPhone yet. To try it, download the artifact from the [build run](https://github.com/atomictikijim/CleanStream/actions/runs/51709808813), or build it yourself as shown below.
 
 CleanStream sends H.264 video as MPEG-TS over SRT on your local network. OBS receives it with its built-in Media Source. You do not need a desktop app or an OBS plugin.
 
@@ -18,7 +18,7 @@ For match day, a USB camera app such as [LensLink](https://github.com/MyNamesEMu
 
 ## Install on iPhone
 
-1. Download the newest release from the [Releases page](https://github.com/atomictikijim/CleanStream/releases/latest). For version 0.2.0 build 2, the file is `CleanStream-0.2.0-2-unsigned-ipa.zip`. For version 0.3.0 build 3, open the [build run](https://github.com/atomictikijim/CleanStream/actions/runs/51702540298) and download the `CleanStream-0.3.0-3-unsigned-ipa` artifact. Unzip it to get the matching `CleanStream-<version>-<build>-unsigned.ipa` file. The app screen shows the same version and build under its title. An IPA is an iPhone app installer file.
+1. Download the newest release from the [Releases page](https://github.com/atomictikijim/CleanStream/releases/latest). For version 0.2.0 build 2, the file is `CleanStream-0.2.0-2-unsigned-ipa.zip`. For version 0.3.0 build 3, open the [build run](https://github.com/atomictikijim/CleanStream/actions/runs/51709808813) and download the `CleanStream-0.3.0-3-unsigned-ipa` artifact. Unzip it to get the matching `CleanStream-<version>-<build>-unsigned.ipa` file. The app screen shows the same version and build under its title. An IPA is an iPhone app installer file.
 
    If you need a different version or the release file is missing, build it yourself: on GitHub, open the **Actions** tab, select **Build unsigned IPA**, and select **Run workflow**. Wait for the run to finish. The workflow also runs when files in `ios/` change. If GitHub cancels the job before it starts because no macOS runner is free, the workflow retries by itself and tries another macOS runner label. Then open the newest successful run and download the versioned `CleanStream-<version>-<build>-unsigned-ipa` artifact from **Artifacts**. Artifacts expire after 14 days, so run the workflow again if the artifact is gone.
 2. On the Windows or Mac computer, install Sideloadly. Connect the iPhone by USB, unlock it, and trust the computer when asked.
@@ -83,7 +83,7 @@ The app adds `mode=caller&latency=300&conntimeo=2000` to the short address you t
 
 The app is a SwiftUI iOS project. [XcodeGen](https://github.com/yonaskolb/XcodeGen) generates the Xcode project, and HaishinKit 2.3.3 handles camera capture, encoding, and SRT output. The [Build unsigned IPA](.github/workflows/ios-unsigned-ipa.yml) workflow builds the app and uploads the unsigned IPA. The `tools/cleanstream-beacon.py` finder script needs only Python 3 and no extra packages.
 
-If GitHub cancels the job before it starts because no macOS runner is free, the [Retry unsigned IPA build](.github/workflows/ios-unsigned-ipa-retry.yml) workflow starts the job again by itself. It makes up to four attempts and uses a different free runner label each time: `macos-15-intel`, `macos-26`, `macos-15`, then `macos-26-intel`. It waits 2 minutes between attempts. The workflow selects the newest Xcode 26 installed on the runner before it builds. It does not retry a build that ran and failed.
+If GitHub cancels the job before it starts because no macOS runner is free, the [Retry unsigned IPA build](.github/workflows/ios-unsigned-ipa-retry.yml) workflow starts the job again by itself. It makes up to four attempts and uses a different free runner label each time: `macos-15-intel`, `macos-26`, `macos-15`, then `macos-26-intel`. It waits 2 minutes between attempts. The workflow downloads the XcodeGen 2.49.1 release zip directly and checks its SHA-256 hash, so it does not wait for Homebrew. It selects the newest Xcode 26 installed on the runner before it builds. It does not retry a build that ran and failed.
 
 To build and run from Xcode on a Mac:
 
@@ -113,6 +113,7 @@ To build and run from Xcode on a Mac:
 - [Network and OBS setup for pool matches](docs/obs-setup.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Test checklist for 0.3.0 build 3](docs/test-checklist.md)
+- [Release notes draft for 0.3.0 build 3](docs/release-notes-0.3.0.md)
 - [Setup walkthrough and video plan](docs/setup-walkthrough.md)
 - [Transport options for pool matches](docs/transport-options.md)
 - [Open-source research](docs/research/open-source-projects.md)
