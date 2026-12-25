@@ -4,7 +4,7 @@ This is a short end-to-end walkthrough for match day. It follows the same steps 
 
 ## Before match day
 
-1. Install CleanStream on the iPhone. A free Apple ID signs the app for 7 days. Reinstall it before match day, or use a paid Apple Developer account.
+1. Install CleanStream on the iPhone. A free Apple ID signs the app for 7 days. Install it again before match day, or use a paid Apple Developer account. For the full steps, see [Install and renew](install-and-renew.md).
 2. Connect the iPhone and the OBS computer to the same dedicated 5 GHz Wi-Fi network. Do not use guest Wi-Fi.
 3. On the OBS computer, open the CleanStream finder window if you want the app to find the computer by itself:
 

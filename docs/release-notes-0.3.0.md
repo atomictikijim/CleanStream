@@ -17,6 +17,7 @@ CleanStream 0.2.0 build 2 is still the latest full release. Version 0.3.0 adds t
 
 ## Documentation
 
+- [Install and renew](install-and-renew.md) — how to install the app, install it again before the 7-day free signing ends, set up Sideloadly automatic refresh, and use a paid Apple Developer account that lasts up to 1 year
 - [Test checklist for 0.3.0 build 3](test-checklist.md)
 - [Troubleshooting](troubleshooting.md)
 - [Setup walkthrough and video plan](setup-walkthrough.md)
