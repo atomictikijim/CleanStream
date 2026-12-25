@@ -26,7 +26,7 @@ For match day, a USB camera app such as [LensLink](https://github.com/MyNamesEMu
 4. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**. If the setting is not shown, try to open CleanStream once, then check again. Restart the phone and confirm when asked.
 5. Trust the developer in **Settings > General > VPN & Device Management**. Then open CleanStream and allow camera and local network access when asked.
 
-A free Apple ID signs the app for 7 days. Reinstall it before match day, or set up Sideloadly automatic refresh and keep the computer able to reach the phone. A paid Apple Developer account signs the app for up to 1 year.
+A free Apple ID signs the app for 7 days. Install it again before match day, or set up Sideloadly automatic refresh and keep the computer on and able to reach the phone. A paid Apple Developer account costs 99 USD a year and signs the app for up to 1 year. For the full steps, see [Install and renew CleanStream](docs/install-and-renew.md).
 
 ## Run CleanStream with OBS
 
@@ -110,6 +110,7 @@ To build and run from Xcode on a Mac:
 
 ## More documentation
 
+- [Install and renew CleanStream](docs/install-and-renew.md)
 - [Network and OBS setup for pool matches](docs/obs-setup.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Test checklist for 0.3.0 build 3](docs/test-checklist.md)
