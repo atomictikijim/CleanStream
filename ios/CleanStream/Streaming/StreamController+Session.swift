@@ -16,18 +16,9 @@ extension StreamController {
             let granted = await AVCaptureDevice.requestAccess(for: .video)
             try Task.checkCancellation()
             guard granted else { throw StreamError.cameraPermissionDenied }
-            let lensType: AVCaptureDevice.DeviceType = activeLensName == "ultraWide"
-                ? .builtInUltraWideCamera
-                : .builtInWideAngleCamera
-            guard let attachCamera = AVCaptureDevice.default(lensType, for: .video, position: .back)
-                ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
-            else {
-                throw StreamError.cameraUnavailable
-            }
-
             updateThermalState()
             phase = .preparing("Configuring encoder…")
-            try await mixer.attachVideo(attachCamera)
+            try await attachInitialCamera(to: mixer, lensName: activeLensName)
             try await mixer.setFrameRate(effectiveFrameRate(for: profile))
             await mixer.setVideoOrientation(.landscapeRight)
             if let camera = cameraDevice(for: activeLensName)
@@ -181,4 +172,20 @@ extension StreamController {
             }
         }
     }
+}
+
+/// Creates and attaches the camera outside the main actor so Swift 6 accepts
+/// sending the device to the mixer actor.
+private func attachInitialCamera(to mixer: MediaMixer, lensName: String) async throws {
+    let lensType: AVCaptureDevice.DeviceType = lensName == "ultraWide"
+        ? .builtInUltraWideCamera
+        : .builtInWideAngleCamera
+    var found = AVCaptureDevice.default(lensType, for: .video, position: .back)
+    if found == nil {
+        found = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+    }
+    guard let camera = found else {
+        throw StreamController.StreamError.cameraUnavailable
+    }
+    try await mixer.attachVideo(camera)
 }
