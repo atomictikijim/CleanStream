@@ -21,13 +21,13 @@ final class StreamController: ObservableObject {
     @Published var endpoint = ""
     @Published var passphrase = ""
     @Published var profile: StreamProfile = .match1080p
-    @Published private(set) var phase: Phase = .idle
-    @Published private(set) var streamSummary = ""
-    @Published private(set) var networkStats = ""
-    @Published private(set) var qualityNote = ""
-    @Published private(set) var thermalText = "Phone heat: normal"
-    @Published private(set) var errorMessage: String?
-    @Published private(set) var zoomControlURL = ""
+    @Published var phase: Phase = .idle
+    @Published var streamSummary = ""
+    @Published var networkStats = ""
+    @Published var qualityNote = ""
+    @Published var thermalText = "Phone heat: normal"
+    @Published var errorMessage: String?
+    @Published var zoomControlURL = ""
 
     var canEdit: Bool { phase == .idle }
 
